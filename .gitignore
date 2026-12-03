@@ -1,0 +1,5 @@
+# ps5-lightgun
+.env
+logs/
+bridge/build/
+*.elf
