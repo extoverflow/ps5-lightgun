@@ -1,84 +1,49 @@
 # Notices
 
-## Native build dependencies
+## From ps5-native-app-boilerplate
 
-The application build uses LLVM/Clang/lld, zlib 1.3.2, and the public
-[PS5 payload SDK](https://github.com/ps5-payload-dev/sdk). The bootstrapper
-downloads SDK v0.42 after verifying SHA-256
-`8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da`.
-It downloads zlib 1.3.2 from the upstream source archive after verifying
-SHA-256 `bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16`
-and compiles its static archive locally. Both dependencies remain under ignored
-`.deps/native/`, retain their upstream licenses, and are not distributed by
-this repository. No Sony SDK file is included.
+This folder started as [ps5-native-app-boilerplate](https://github.com/blackbearreloaded/ps5-native-app-boilerplate)
+at commit `470695e`, Copyright (C) 2026 BlackBearReloaded, GPL-3.0-or-later. Kept from it, unchanged unless noted:
 
-Target C++ compilation uses the LLVM libc++ headers distributed by the public
-SDK. Those headers retain the Apache-2.0 WITH LLVM-exception license recorded
-upstream. The application does not redistribute or dynamically load the
-complete libc++ or libc++abi archives.
+- `tooling/prospero-clang18`, `tooling/native/` (start-up code, C++ runtime glue, linker script, the ELF/FSELF
+  converter and the libc generator with its manifests under `tooling/native/runtime/`)
+- `tools/rebuild-libc.sh`, `tools/setup-native-dependencies.sh`, `tools/validate-assets.sh`
+- `runtime/libc.prx.sha256`
+- `LICENSE`
+- `tools/build.sh` and `Makefile`: cut down to building the app folder (no PacBrew, image formats, extra runtime
+  modules, deploy, lint or test targets)
+- `src/renderer.{hpp,cpp}`: the VideoOut set-up, tiling formula and glyphs 0-9 A-Z (cited in the file)
 
-The project’s PS5 ELF converter and FSELF writer are independently authored
-GPL-3.0-or-later code. SharpProspero was a useful public format reference during
-development but is not fetched, copied, linked, or required by the build.
+Not kept: the boilerplate's demo program, documentation, PowerShell and Windows tooling, packaging (`.ffpkg`,
+`.ffpfsc`), PacBrew, deploy, lint, format and test tooling, and its art and selection music (BlackBearReloaded's
+BlackBear icon, artwork and track).
 
-## Host test dependency
+Upstream's notes on these parts, in short: the ELF converter, FSELF writer, libc generator and the generated
+`runtime/libc.prx` are independently authored GPL-3.0-or-later code; `libc.prx` contains compatibility stubs,
+start-up code and loader metadata and no Sony runtime implementation. SharpProspero was a format reference
+upstream and is not used by the build.
 
-The host unit-test target downloads
-[GoogleTest](https://github.com/google/googletest) 1.17.0 after verifying
-SHA-256 `65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c`.
-It remains under ignored `.deps/test/`, retains its BSD-3-Clause license, and
-is not linked into any PS5 application, runtime, or package artifact.
+## Downloaded at build time
 
-## Optional PacBrew dependencies
+`tools/setup-native-dependencies.sh` downloads into the ignored `.deps/native/`, checks the SHA-256 digests and
+does not redistribute them:
 
-When selected through `PACBREW_*` build variables, the build downloads the prebuilt ports image
-from [ps5-payload-dev/pacbrew-repo](https://github.com/ps5-payload-dev/pacbrew-repo)
-release `v0.40.2`, verifies its published SHA-256, and extracts only the
-`target/user/homebrew` prefix under ignored `.deps/pacbrew/`. It does not
-replace the pinned SDK or install files globally. PacBrew recipes and every
-linked third-party library retain their upstream licenses; applications must
-review those terms before redistribution.
+- [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk) v0.42
+  (`8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da`): headers, import stubs, lld wrapper.
+  The LLVM libc++ headers in it keep their Apache-2.0 WITH LLVM-exception licence.
+- zlib 1.3.2 (`bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16`), built locally for the host tool.
 
-## Optional UFS2Tool dependency
+No Sony SDK file, proprietary runtime module, key or game file is included.
 
-When `.ffpkg` output is requested, the platform bootstrapper fetches
-[SvenGDK/UFS2Tool](https://github.com/SvenGDK/UFS2Tool) at commit
-`b5307a60d5b4e3a68ba680e0e33cfadf05017c77` into the ignored
-`.deps/UFS2Tool` cache and builds it with the host .NET SDK. UFS2Tool is
-BSD-2-Clause software and is not distributed by this repository.
+## Other sources
 
-## Optional MkPFS dependency
+- `src/ps5_pad.hpp`: from [ps5-native-gamepad-input-research](https://github.com/blackbearreloaded/ps5-native-gamepad-input-research)
+  at `16e9b95` (`include/ps5_pad.hpp`), GPL-3.0, unchanged apart from its header comment.
+- The Reaper calibration bytes and order in `src/main.cpp`: Batocera (batocera.linux @ `f0356f5`), GPL-3.0, cited
+  in the file.
 
-When `.ffpfsc` output is requested, the platform bootstrapper fetches
-[PSBrew/MkPFS](https://github.com/PSBrew/MkPFS) at commit
-`6cb8313dfe0c988ac52617794553f343243d3a56` into the ignored `.deps/MkPFS`
-cache and installs its Python dependencies into an ignored virtual environment
-there. MkPFS and its dependencies retain their own licenses and are not
-distributed by this repository.
+## Ours
 
-## Independently authored runtime shim
-
-`tooling/native/libc_builder.cpp` and the manifests under
-`tooling/native/runtime/` are independently authored for this project and
-licensed under GPL-3.0-or-later. The generated `runtime/libc.prx` contains
-project-authored compatibility stubs, startup code, and semantic loader
-metadata. It contains no Sony runtime implementation.
-
-Original ps5-native-app-boilerplate code is Copyright (C) 2026
-BlackBearReloaded and licensed under GPL-3.0-or-later. Source and script files
-carry matching SPDX identifiers.
-
-## Presentation assets
-
-Upstream ships BlackBearReloaded's BlackBear icon, selection artwork and selection track. This copy does not
-include them: `sce_sys/icon0.png`, `pic0.dds` and `pic1.dds` are Reaper Range's own art, drawn by
-`tools/make-artwork.py` (GPL-3.0-or-later), and there is no `snd0.at9`.
-
-No proprietary runtime module, encryption key, or game file is included.
-
-## Changes in ps5-lightgun
-
-This `title/` folder is ps5-native-app-boilerplate at `470695e` with the Reaper Range sources in `src/` and its
-`sce_sys/param.json`. Edits to the boilerplate itself: the ignored local folder for optional runtime modules
-is `.private/` instead of the upstream name, `lint.sh` checks for any home folder path instead of the
-upstream author's, and example addresses in the docs read `<ps5-address>` (left empty in `.env.example`); the default FTP password is `ps5`; one closing paragraph of the upstream README is left out.
+`src/` (apart from the parts above), `sce_sys/param.json`, `tools/make-artwork.py` and the art it draws
+(`sce_sys/icon0.png`, `pic0.dds`, `pic1.dds`) are ps5-lightgun's own, GPL-3.0-or-later. The art's text is set in
+DejaVu Sans Bold (free licence, Bitstream Vera derived).

@@ -35,7 +35,7 @@ sequenceDiagram
 |---|---|
 | `bridge/` | `reaperd.elf`, the bridge payload (PS5 payload SDK), plus probes: `reaperd-probe.elf`, `sindenprobe.elf`, `sindencam.elf`. Host tests for the HID parser, the Sinden tracker and the Sinden serial protocol. |
 | `common/reaper_link.h` | The UDP packet formats shared by the bridge and titles. |
-| `title/` | Reaper Range (`PPSA99733`), a lightgun test range: menu, shooting range, calibration, button test, recoil modes; draws the Sinden border. Built on BlackBearReloaded's ps5-native-app-boilerplate (GPL-3.0-or-later, `470695e`). |
+| `title/` | Reaper Range (`PPSA99733`), a lightgun test range: menu, shooting range, calibration, button test, recoil modes; draws the Sinden border. See `title/README.md`. Its build and PS5 tooling come from BlackBearReloaded's ps5-native-app-boilerplate (GPL-3.0-or-later, `470695e`). |
 | `tools/` | `watch-log.sh` (follows the bridge's log stream) and `check-eboot.sh` (checks the title's ELF segments). |
 | `docs/` | `protocol.md` (how the Reaper talks), `sinden.md` (the Sinden on PS5 OS), `references.md`. |
 
@@ -59,7 +59,7 @@ memory each time (see `docs/sinden.md`); Sinden recoil is not done yet.
 | GCC or Clang for the host, Make | `make -C bridge test` (host tests, with AddressSanitizer) | `sudo apt install build-essential` |
 | Clang 18 and lld 18 | the bridge and the title (both cross-compile for the PS5 with LLVM) | `sudo apt install clang-18 lld-18` |
 | [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk) v0.45 | the bridge | see below |
-| curl, wget, unzip, tar, git, pkg-config, Python 3 with venv | the title: its first build downloads the pinned PS5 payload SDK (v0.42) and zlib into `title/.deps/` and checks their digests | `sudo apt install curl wget unzip tar git pkg-config python3 python3-venv` |
+| wget, unzip, tar, Python 3, llvm-ar 18 | the title: its first build downloads the pinned PS5 payload SDK (v0.42) and zlib into `title/.deps/`, checks their digests and builds zlib | `sudo apt install wget unzip tar python3 llvm-18` |
 | numpy, Pillow, DejaVu Sans Bold | only to redraw the home screen art (`title/tools/make-artwork.py`); the drawn files are in the repo | `sudo apt install python3-numpy python3-pil fonts-dejavu-core` |
 
 The PS5 payload SDK for the bridge: download the release and unpack it; the default location is
@@ -70,9 +70,6 @@ wget https://github.com/ps5-payload-dev/sdk/releases/download/v0.45/ps5-payload-
 sha256sum ps5-payload-sdk.zip   # 5fac64093d0e3e69f2584ce7935f24f703f622d9681f1495c85b9f00d1291a2c
 sudo unzip ps5-payload-sdk.zip -d /opt        # gives /opt/ps5-payload-sdk
 ```
-
-`make -C title doctor` checks the title's tools before its first build (it is the boilerplate's check: it also
-asks for clang-format and clang-tidy, which only its lint targets use).
 
 ### Commands
 
@@ -106,8 +103,7 @@ payload ELF (a file manager's Launch ELF, or an ELF loader), something that inst
    the jailbreak. It keeps running in the background, also while no title is open; launching it again replaces
    the running copy.
 3. **Install the title**: copy the folder `title/dist/PPSA99733/` to `/data/homebrew/PPSA99733` (copy
-   `sce_sys/param.json` last: an installer may pick up the folder as soon as it looks complete). Or let the
-   boilerplate's FTP deploy do it: `make -C title deploy PS5_HOST=<ps5-address>`.
+   `sce_sys/param.json` last: an installer may pick up the folder as soon as it looks complete).
 4. **Play**: start Reaper Range from the home screen.
 5. **Watch the log** (optional): `tools/watch-log.sh` follows the bridge's log stream on TCP port 47013 and keeps
    a copy in `logs/`; the same text is in `/data/ps5-lightgun/reaperd.log`.
