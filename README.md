@@ -36,13 +36,46 @@ memory each time (see `docs/sinden.md`); Sinden recoil is not done yet.
 
 ## Build
 
+### Dependencies
+
+| What | Needed for | Install (Ubuntu 24.04) |
+|---|---|---|
+| GCC or Clang for the host, Make | `make -C bridge test` (host tests, with AddressSanitizer) | `sudo apt install build-essential` |
+| Clang 18 and lld 18 | the bridge and the title (both cross-compile for the PS5 with LLVM) | `sudo apt install clang-18 lld-18` |
+| [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk) v0.45 | the bridge | see below |
+| curl, wget, unzip, tar, git, pkg-config, Python 3 with venv | the title: its first build downloads the pinned PS5 payload SDK (v0.42) and zlib into `title/.deps/` and checks their digests | `sudo apt install curl wget unzip tar git pkg-config python3 python3-venv` |
+| numpy, Pillow, DejaVu Sans Bold | only to redraw the home screen art (`title/tools/make-artwork.py`); the drawn files are in the repo | `sudo apt install python3-numpy python3-pil fonts-dejavu-core` |
+
+The PS5 payload SDK for the bridge: download the release and unpack it; the default location is
+`/opt/ps5-payload-sdk`, anywhere else is set with `PS5_PAYLOAD_SDK`:
+
 ```
-make -C bridge test     # host tests (HID parser, Sinden tracker, Sinden protocol)
-make -C bridge          # bridge/build/*.elf, needs the PS5 payload SDK (PS5_PAYLOAD_SDK, default /opt/ps5-payload-sdk)
-make -C title           # title/dist/PPSA99733/ (fetches the pinned SDK into title/.deps on first use)
+wget https://github.com/ps5-payload-dev/sdk/releases/download/v0.45/ps5-payload-sdk.zip
+sha256sum ps5-payload-sdk.zip   # 5fac64093d0e3e69f2584ce7935f24f703f622d9681f1495c85b9f00d1291a2c
+sudo unzip ps5-payload-sdk.zip -d /opt        # gives /opt/ps5-payload-sdk
 ```
 
-`PS5_PAYLOAD_SDK` and `PS5_HOST` (the console's address) can go in a `.env` file at the top (ignored by git).
+`make -C title doctor` checks the title's tools before its first build (it is the boilerplate's check: it also
+asks for clang-format and clang-tidy, which only its lint targets use).
+
+### Commands
+
+```
+make -C bridge test     # host tests (HID parser, Sinden tracker, Sinden protocol); no SDK needed
+make -C bridge          # bridge/build/*.elf; PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk if not in /opt
+make -C title           # title/dist/PPSA99733/
+tools/check-eboot.sh    # checks the title's ELF segments
+```
+
+`PS5_PAYLOAD_SDK` and `PS5_HOST` (the console's address, for `tools/watch-log.sh`) can also go in a `.env` file at
+the top of the repo (ignored by git).
+
+### Tested on
+
+Built and tested on Ubuntu 24.04.5 LTS (x86-64) with Clang and lld 18.1.3, GCC 13.3.0, GNU Make 4.3, Python 3.12.3
+and the PS5 payload SDK v0.45 (bridge) and v0.42 (title, fetched by its build), starting from a fresh clone in an
+empty environment. The art was drawn with Pillow 12.3.0 and numpy 1.26.4; other Pillow versions draw the text a
+few pixels differently. Run on a PS5 with firmware 12.70.
 
 ## Run on the PS5
 

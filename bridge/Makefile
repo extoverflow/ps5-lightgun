@@ -1,9 +1,15 @@
 # ps5-lightgun bridge payload. SPDX-License-Identifier: GPL-3.0-or-later
-#   make            reaperd.elf, reaperd-probe.elf and sindenprobe.elf (needs PS5_PAYLOAD_SDK, see ../README.md)
-#   make test       host unit tests of the HID parser and the Sinden border tracker
+#   make            reaperd.elf, reaperd-probe.elf, sindenprobe.elf, sindencam.elf (needs PS5_PAYLOAD_SDK, see ../README.md)
+#   make test       host unit tests (HID parser, Sinden tracker, Sinden protocol): host compiler only, no SDK
 -include ../.env
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
+GOALS := $(or $(MAKECMDGOALS),all)
+ifneq ($(filter-out test clean,$(GOALS)),)
+ifeq ($(wildcard $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk),)
+$(error PS5 payload SDK not found in $(PS5_PAYLOAD_SDK): set PS5_PAYLOAD_SDK (see ../README.md))
+endif
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
+endif
 
 SRCS    := reaperd.c gun.c usbd.c hidparse.c log.c klog.c sinden_cam.c sinden_vision.c sinden_gun.c sha256.c
 HDRS    := gun.h usbd.h hidparse.h log.h ../common/reaper_link.h klog.h sinden_cam.h sinden_vision.h sinden_gun.h sha256.h
