@@ -6,13 +6,29 @@ Light guns natively on a jailbroken PS5 (PS5 OS, no Linux), inside your own home
 - **Sinden Lightgun**: the gun films the screen; the bridge streams its camera, finds the white border around the
   picture at 60 fps, and turns that into the aim. Buttons over the gun's serial port after its handshake.
 
-PS5 titles cannot reach USB from their sandbox, so the work is split in two:
+PS5 titles cannot reach USB from their sandbox, so the work is split in two: a payload, `reaperd.elf`, runs outside
+the sandbox, reads the gun, and talks to the title over localhost UDP (packet formats in `common/reaper_link.h`).
 
-```
- gun --USB--> reaperd.elf (payload, outside the sandbox)  --UDP 127.0.0.1:47011-->  your title
-              libSceUsbd: claims the gun, decodes reports,  <--UDP 127.0.0.1:47012--  calibration, recoil
-              Sinden: camera + border tracker + serial
-              TCP :47013 log stream for the PC
+```mermaid
+sequenceDiagram
+    autonumber
+    participant G as Light gun<br/>(USB)
+    participant B as reaperd.elf<br/>(payload, outside the sandbox)
+    participant T as Your title<br/>(sandboxed, no USB)
+    participant P as PC
+
+    B->>G: claim the gun through libSceUsbd
+    T->>B: HELLO (UDP 127.0.0.1:47012)
+    loop every gun report or camera frame, and at least every 50 ms
+        G->>B: Reaper: HID report / Sinden: camera frame + buttons
+        Note over B: Sinden: find the border, compute the aim
+        B->>T: RlState: aim, buttons, status (UDP 127.0.0.1:47011)
+    end
+    T->>B: calibration step or recoil (UDP 127.0.0.1:47012)
+    B->>G: Reaper: calibration bytes / serial command (recoil)
+    Note over B: Sinden: calibration happens in the bridge
+    B->>T: result
+    B-->>P: log stream (TCP :47013)
 ```
 
 | Folder | What |
