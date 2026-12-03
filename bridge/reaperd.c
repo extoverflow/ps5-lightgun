@@ -278,8 +278,8 @@ int main(void)
             last_cam_scan = t;
             if (cam_starts >= CAM_MAX_STARTS) {
                 if (!cam_limit_logged++) {
-                    LOG("sinden: camera started %d times in this run; not again, to save USB memory. Restart "
-                        "reaperd (tools/launch.sh bridge) to free it.", cam_starts);
+                    LOG("sinden: camera started %d times in this run; not again, to save USB memory. Launch "
+                        "reaperd.elf again to start over.", cam_starts);
                     notify("Sinden camera: restart the bridge");
                 }
             } else {

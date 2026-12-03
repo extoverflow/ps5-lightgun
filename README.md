@@ -20,7 +20,7 @@ PS5 titles cannot reach USB from their sandbox, so the work is split in two:
 | `bridge/` | `reaperd.elf`, the bridge payload (PS5 payload SDK), plus probes: `reaperd-probe.elf`, `sindenprobe.elf`, `sindencam.elf`. Host tests for the HID parser, the Sinden tracker and the Sinden serial protocol. |
 | `common/reaper_link.h` | The UDP packet formats shared by the bridge and titles. |
 | `title/` | Reaper Range (`PPSA99733`), a lightgun test range: menu, shooting range, calibration, button test, recoil modes; draws the Sinden border. Built on BlackBearReloaded's ps5-native-app-boilerplate (GPL-3.0-or-later, `470695e`). |
-| `tools/` | Deploy and launch scripts (FTP, or the web file manager's HTTP API). |
+| `tools/` | `watch-log.sh` (follows the bridge's log stream) and `check-eboot.sh` (checks the title's ELF segments). |
 | `docs/` | `protocol.md` (how the Reaper talks), `sinden.md` (the Sinden on PS5 OS), `references.md`. |
 
 ## Status
@@ -46,15 +46,25 @@ make -C title           # title/dist/PPSA99733/ (fetches the pinned SDK into tit
 
 ## Run on the PS5
 
-Needs a file manager payload with Launch ELF (`:8888`) and an FTP server (`:2121`), and the gun on a PS5 USB port.
+Needs a jailbroken PS5 with a way to copy files to it (an FTP server or a file manager payload), a way to start a
+payload ELF (a file manager's Launch ELF, or an ELF loader), something that installs a homebrew title folder
+(such as ShadowMountPlus), and the gun on a PS5 USB port.
 
-```
-tools/deploy-bridge.sh          # uploads the ELFs to /data/ps5-lightgun/ (FTP)
-tools/upload-http.sh FILE DIR   # the same through the file manager, when FTP is not running
-tools/launch.sh bridge          # starts the bridge; launching again replaces the running copy
-tools/watch-log.sh              # follows the bridge log (also /data/ps5-lightgun/reaperd.log)
-tools/deploy-title.sh           # updates /data/homebrew/PPSA99733; then start Reaper Range on the TV
-```
+1. **Copy the bridge**: put `bridge/build/reaperd.elf` in `/data/ps5-lightgun/` on the console. Its log
+   (`reaperd.log`) and the Sinden calibration (`sinden.conf`) are written there too.
+2. **Start the bridge**: launch `/data/ps5-lightgun/reaperd.elf` as a payload: from a file manager's Launch ELF,
+   an ELF loader or a payload manager, or add it to the payload manager's autoload so it starts by itself after
+   the jailbreak. It keeps running in the background, also while no title is open; launching it again replaces
+   the running copy.
+3. **Install the title**: copy the folder `title/dist/PPSA99733/` to `/data/homebrew/PPSA99733` (copy
+   `sce_sys/param.json` last: an installer may pick up the folder as soon as it looks complete). Or let the
+   boilerplate's FTP deploy do it: `make -C title deploy PS5_HOST=<ps5-address>`.
+4. **Play**: start Reaper Range from the home screen.
+5. **Watch the log** (optional): `tools/watch-log.sh` follows the bridge's log stream on TCP port 47013 and keeps
+   a copy in `logs/`; the same text is in `/data/ps5-lightgun/reaperd.log`.
+
+To update the title's home screen art after changing it, delete the title from its tile (Options, Delete) and let
+the installer pick up the folder again: the system keeps its own copy of the art from the first install.
 
 In Reaper Range: the trigger shoots and picks; the stick or D-pad moves through the menu; hold front button 2
 (Reaper) or the right front button (Sinden) to calibrate. Without a gun the DualSense aims (left stick) and
